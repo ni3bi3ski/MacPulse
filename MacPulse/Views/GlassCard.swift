@@ -8,7 +8,7 @@ struct GlassCard<Content: View>: View {
     var body: some View {
         content()
             .padding(18)
-            .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: height, alignment: .topLeading)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)

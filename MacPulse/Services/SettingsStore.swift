@@ -92,6 +92,10 @@ final class SettingsStore {
         cardSizes[card.rawValue] = size.rawValue
     }
 
+    func showAllCards() {
+        hiddenCards = []
+    }
+
     func resetCards() {
         cardOrder = DashboardCard.allCases.map(\.rawValue)
         hiddenCards = []

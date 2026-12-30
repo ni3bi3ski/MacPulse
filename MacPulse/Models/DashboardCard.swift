@@ -49,9 +49,9 @@ enum DashboardCardSize: String, CaseIterable, Identifiable, Sendable {
 
     var label: String {
         switch self {
-        case .small: return "1 kolumna"
-        case .medium: return "2 kolumny"
-        case .large: return "3 kolumny"
+        case .small: return L("size.one")
+        case .medium: return L("size.two")
+        case .large: return L("size.three")
         }
     }
 

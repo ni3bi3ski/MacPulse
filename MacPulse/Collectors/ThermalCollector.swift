@@ -1,10 +1,8 @@
 import Foundation
-import CoreFoundation
 import Darwin
 
 final class ThermalCollector {
     private let smc = SMCReader()
-    private let hid = HIDTemperatureReader()
 
     private let cpuKeys = [
         "Tp09", "Tp0T", "Tp01", "Tp05", "Tp0D", "Tp0b",
@@ -17,10 +15,8 @@ final class ThermalCollector {
 
     func sample() -> ThermalStats {
         var stats = ThermalStats()
-        let hidReadings = hid?.readAll() ?? []
-
-        stats.cpuTemperature = averageTemperature(keys: cpuKeys) ?? cpuFromHID(hidReadings)
-        stats.gpuTemperature = averageTemperature(keys: gpuKeys) ?? gpuFromHID(hidReadings)
+        stats.cpuTemperature = averageTemperature(keys: cpuKeys)
+        stats.gpuTemperature = averageTemperature(keys: gpuKeys)
         stats.fanRPM = fanSpeeds()
 
         switch ProcessInfo.processInfo.thermalState {
@@ -72,24 +68,6 @@ final class ThermalCollector {
         }
     }
 
-    private func cpuFromHID(_ readings: [HIDTemperatureReader.Reading]) -> Double? {
-        let cpu = readings.filter {
-            let name = $0.name.lowercased()
-            return name.contains("tdie") || name.contains("tdev") || name.contains("cpu")
-        }
-        let values = (cpu.isEmpty ? readings : cpu).map(\.celsius).filter { $0 > 0 && $0 < 130 }
-        return values.max()
-    }
-
-    private func gpuFromHID(_ readings: [HIDTemperatureReader.Reading]) -> Double? {
-        let gpu = readings.filter {
-            let name = $0.name.lowercased()
-            return name.contains("gpu") || name.contains("tgpu")
-        }
-        guard let value = gpu.map(\.celsius).filter({ $0 > 0 && $0 < 130 }).max() else { return nil }
-        return value
-    }
-
     private func fanSpeeds() -> [Double] {
         var fans: [Double] = []
         for index in 0..<4 {
@@ -110,84 +88,5 @@ final class ThermalCollector {
             if let rpm, rpm >= 0 { fans.append(rpm) }
         }
         return fans
-    }
-}
-
-private typealias HIDClientCreate = @convention(c) (CFAllocator?) -> CFTypeRef?
-private typealias HIDClientSetMatching = @convention(c) (CFTypeRef?, CFDictionary?) -> Void
-private typealias HIDClientCopyServices = @convention(c) (CFTypeRef?) -> CFArray?
-private typealias HIDServiceCopyEvent = @convention(c) (CFTypeRef?, Int64, Int64, Int64) -> CFTypeRef?
-private typealias HIDServiceCopyProperty = @convention(c) (CFTypeRef?, CFString) -> CFTypeRef?
-private typealias HIDEventGetFloat = @convention(c) (CFTypeRef?, Int32) -> Double
-
-final class HIDTemperatureReader {
-    struct Reading {
-        let name: String
-        let celsius: Double
-    }
-
-    private let handle: UnsafeMutableRawPointer
-    private let createClient: HIDClientCreate
-    private let setMatching: HIDClientSetMatching
-    private let copyServices: HIDClientCopyServices
-    private let copyEvent: HIDServiceCopyEvent
-    private let copyProperty: HIDServiceCopyProperty
-    private let getFloat: HIDEventGetFloat
-
-    init?() {
-        guard let handle = dlopen("/System/Library/Frameworks/IOKit.framework/IOKit", RTLD_NOW) else { return nil }
-        guard let create = dlsym(handle, "IOHIDEventSystemClientCreate"),
-              let matching = dlsym(handle, "IOHIDEventSystemClientSetMatching"),
-              let services = dlsym(handle, "IOHIDEventSystemClientCopyServices"),
-              let event = dlsym(handle, "IOHIDServiceClientCopyEvent"),
-              let property = dlsym(handle, "IOHIDServiceClientCopyProperty"),
-              let float = dlsym(handle, "IOHIDEventGetFloatValue") else {
-            dlclose(handle)
-            return nil
-        }
-        self.handle = handle
-        self.createClient = unsafeBitCast(create, to: HIDClientCreate.self)
-        self.setMatching = unsafeBitCast(matching, to: HIDClientSetMatching.self)
-        self.copyServices = unsafeBitCast(services, to: HIDClientCopyServices.self)
-        self.copyEvent = unsafeBitCast(event, to: HIDServiceCopyEvent.self)
-        self.copyProperty = unsafeBitCast(property, to: HIDServiceCopyProperty.self)
-        self.getFloat = unsafeBitCast(float, to: HIDEventGetFloat.self)
-    }
-
-    deinit { dlclose(handle) }
-
-    func readAll() -> [Reading] {
-        guard let client = createClient(kCFAllocatorDefault) else { return [] }
-        defer { CFRelease(client) }
-
-        let matching: [String: Any] = [
-            "PrimaryUsagePage": 0xff00,
-            "PrimaryUsage": 5
-        ]
-        setMatching(client, matching as CFDictionary)
-        guard let services = copyServices(client) else { return [] }
-        defer { CFRelease(services) }
-
-        var readings: [Reading] = []
-        let count = CFArrayGetCount(services)
-        for index in 0..<count {
-            guard let rawService = CFArrayGetValueAtIndex(services, index) else { continue }
-            let service = unsafeBitCast(rawService, to: CFTypeRef.self)
-
-            var name = "PMU sensor \(index)"
-            if let property = copyProperty(service, "Product" as CFString) {
-                if let string = property as? String { name = string }
-                CFRelease(property)
-            }
-
-            guard let event = copyEvent(service, 15, 0, 0) else { continue }
-            let celsius = getFloat(event, 15 << 16)
-            CFRelease(event)
-
-            if celsius > 0, celsius < 130 {
-                readings.append(Reading(name: name, celsius: celsius))
-            }
-        }
-        return readings
     }
 }
