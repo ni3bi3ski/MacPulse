@@ -156,6 +156,32 @@ struct DashboardView: View {
                 if let memory = store.snapshot?.memory.usageFraction {
                     Pill(label: "RAM", value: Format.percent(memory), color: Thresholds.level(for: memory).color)
                 }
+                Menu {
+                    ForEach(settings.orderedCards) { card in
+                        Menu(card.title) {
+                            ForEach(DashboardCardSize.allCases) { size in
+                                Button {
+                                    settings.setSize(size, for: card)
+                                } label: {
+                                    Label(size.label, systemImage: settings.cardSize(for: card) == size ? "checkmark" : size.icon)
+                                }
+                            }
+                            Divider()
+                            Button(settings.isVisible(card) ? L("dashboard.hide") : L("dashboard.show")) {
+                                settings.setVisible(card, !settings.isVisible(card))
+                            }
+                        }
+                    }
+                    Divider()
+                    Button(L("dashboard.showall")) {
+                        settings.showAllCards()
+                    }
+                } label: {
+                    Label(L("settings.dashboard"), systemImage: "rectangle.3.group")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+
                 Button {
                     if let snapshot = store.snapshot { CSVExporter.export(snapshot) }
                 } label: {

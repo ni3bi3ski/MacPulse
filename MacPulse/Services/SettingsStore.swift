@@ -70,11 +70,13 @@ final class SettingsStore {
     }
 
     func setVisible(_ card: DashboardCard, _ visible: Bool) {
+        var updated = hiddenCards
         if visible {
-            hiddenCards.removeAll { $0 == card.rawValue }
-        } else if !hiddenCards.contains(card.rawValue) {
-            hiddenCards.append(card.rawValue)
+            updated.removeAll { $0 == card.rawValue }
+        } else if !updated.contains(card.rawValue) {
+            updated.append(card.rawValue)
         }
+        hiddenCards = updated
     }
 
     func moveCard(_ card: DashboardCard, offset: Int) {
@@ -89,7 +91,9 @@ final class SettingsStore {
     }
 
     func setSize(_ size: DashboardCardSize, for card: DashboardCard) {
-        cardSizes[card.rawValue] = size.rawValue
+        var updated = cardSizes
+        updated[card.rawValue] = size.rawValue
+        cardSizes = updated
     }
 
     func showAllCards() {
