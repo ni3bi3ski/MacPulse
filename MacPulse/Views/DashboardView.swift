@@ -5,7 +5,27 @@ struct DashboardView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: 3)
+    private var rows: [[DashboardCard]] {
+        var result: [[DashboardCard]] = []
+        var current: [DashboardCard] = []
+        var usedColumns = 0
+
+        for card in settings.orderedCards where settings.isVisible(card) {
+            let span = settings.cardSize(for: card).columns
+            if !current.isEmpty && usedColumns + span > 3 {
+                result.append(current)
+                current = []
+                usedColumns = 0
+            }
+            current.append(card)
+            usedColumns += span
+        }
+
+        if !current.isEmpty {
+            result.append(current)
+        }
+        return result
+    }
 
     var body: some View {
         ZStack {
@@ -14,9 +34,14 @@ struct DashboardView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         header(snapshot)
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                            ForEach(settings.orderedCards.filter { settings.isVisible($0) }) { card in
-                                cardView(card, snapshot: snapshot)
+                        Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                            ForEach(rows.indices, id: \.self) { index in
+                                GridRow {
+                                    ForEach(rows[index]) { card in
+                                        cardView(card, snapshot: snapshot)
+                                            .gridCellColumns(settings.cardSize(for: card).columns)
+                                    }
+                                }
                             }
                         }
                     }

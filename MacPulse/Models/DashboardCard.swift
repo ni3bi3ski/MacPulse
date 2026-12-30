@@ -33,3 +33,33 @@ enum DashboardCard: String, CaseIterable, Identifiable, Sendable {
         }
     }
 }
+
+enum DashboardCardSize: String, CaseIterable, Identifiable, Sendable {
+    case small, medium, large
+
+    var id: String { rawValue }
+
+    var columns: Int {
+        switch self {
+        case .small: return 1
+        case .medium: return 2
+        case .large: return 3
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .small: return "1 kolumna"
+        case .medium: return "2 kolumny"
+        case .large: return "3 kolumny"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .small: return "rectangle"
+        case .medium: return "rectangle.split.2x1"
+        case .large: return "rectangle.split.3x1"
+        }
+    }
+}

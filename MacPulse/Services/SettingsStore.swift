@@ -28,6 +28,9 @@ final class SettingsStore {
     var hiddenCards: [String] {
         didSet { defaults.set(hiddenCards, forKey: Keys.hiddenCards) }
     }
+    var cardSizes: [String: String] {
+        didSet { defaults.set(cardSizes, forKey: Keys.cardSizes) }
+    }
 
     private let defaults = UserDefaults.standard
 
@@ -40,6 +43,7 @@ final class SettingsStore {
         static let menuBarMetrics = "menuBarMetrics"
         static let cardOrder = "cardOrder"
         static let hiddenCards = "hiddenCards"
+        static let cardSizes = "cardSizes"
     }
 
     init() {
@@ -54,6 +58,7 @@ final class SettingsStore {
         cardOrder = allIDs.filter { storedOrder.contains($0) }
             + allIDs.filter { !storedOrder.contains($0) }
         hiddenCards = defaults.stringArray(forKey: Keys.hiddenCards) ?? []
+        cardSizes = defaults.dictionary(forKey: Keys.cardSizes) as? [String: String] ?? [:]
     }
 
     var orderedCards: [DashboardCard] {
@@ -79,8 +84,17 @@ final class SettingsStore {
         cardOrder.swapAt(index, target)
     }
 
+    func cardSize(for card: DashboardCard) -> DashboardCardSize {
+        DashboardCardSize(rawValue: cardSizes[card.rawValue] ?? "") ?? .small
+    }
+
+    func setSize(_ size: DashboardCardSize, for card: DashboardCard) {
+        cardSizes[card.rawValue] = size.rawValue
+    }
+
     func resetCards() {
         cardOrder = DashboardCard.allCases.map(\.rawValue)
         hiddenCards = []
+        cardSizes = [:]
     }
 }
