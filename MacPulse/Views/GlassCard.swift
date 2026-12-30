@@ -1,28 +1,13 @@
 import SwiftUI
 
-private struct CardHeightKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 440
-}
-
-extension EnvironmentValues {
-    var cardHeight: CGFloat {
-        get { self[CardHeightKey.self] }
-        set { self[CardHeightKey.self] = newValue }
-    }
-}
-
 struct GlassCard<Content: View>: View {
     var accent: Color = .white
-    var height: CGFloat? = nil
-    @Environment(\.cardHeight) private var environmentHeight
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        let resolvedHeight = height ?? environmentHeight
         content()
             .padding(18)
-            .frame(maxWidth: .infinity, minHeight: resolvedHeight, maxHeight: resolvedHeight, alignment: .topLeading)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 22, style: .continuous)

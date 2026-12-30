@@ -40,15 +40,7 @@ enum CSVExporter {
         panel.allowedContentTypes = [.commaSeparatedText]
         panel.nameFieldStringValue = "MacPulse-\(Date().formatted(date: .numeric, time: .shortened).replacingOccurrences(of: "/", with: "-")).csv"
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try csv(for: snapshot).write(to: url, atomically: true, encoding: .utf8)
-        } catch {
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = L("export.failed")
-            alert.informativeText = error.localizedDescription
-            alert.runModal()
-        }
+        try? csv(for: snapshot).write(to: url, atomically: true, encoding: .utf8)
     }
 
     private static func escape(_ value: String) -> String {

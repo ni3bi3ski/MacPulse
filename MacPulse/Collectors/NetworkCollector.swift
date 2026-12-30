@@ -52,7 +52,7 @@ final class NetworkCollector {
         while let current = cursor {
             let interface = current.pointee
             if let address = interface.ifa_addr, address.pointee.sa_family == UInt8(AF_LINK) {
-                let name = interface.ifa_name.flatMap { String(validatingUTF8: $0) } ?? "unknown"
+                let name = String(cString: interface.ifa_name)
                 if !name.hasPrefix("lo"), let data = interface.ifa_data {
                     let networkData = data.assumingMemoryBound(to: if_data.self).pointee
                     received &+= UInt64(networkData.ifi_ibytes)

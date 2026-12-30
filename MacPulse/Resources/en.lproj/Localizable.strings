@@ -107,13 +107,3 @@
 "unavailable" = "Unavailable";
 "uptime" = "Uptime";
 "usage" = "Usage";
-"settings.dashboard" = "Dashboard tiles";
-"size.one" = "1 column";
-"size.two" = "2 columns";
-"size.three" = "3 columns";
-"dashboard.empty.title" = "All tiles are hidden";
-"dashboard.empty.message" = "Enable tiles in Settings → Dashboard.";
-"dashboard.showall" = "Show all tiles";
-"export.failed" = "Could not save the CSV file.";
-"dashboard.hide" = "Hide tile";
-"dashboard.show" = "Show tile";

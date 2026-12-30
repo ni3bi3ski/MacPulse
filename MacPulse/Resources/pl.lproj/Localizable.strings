@@ -107,13 +107,3 @@
 "unavailable" = "Niedostępne";
 "uptime" = "Czas działania";
 "usage" = "Użycie";
-"settings.dashboard" = "Kafelki dashboardu";
-"size.one" = "1 kolumna";
-"size.two" = "2 kolumny";
-"size.three" = "3 kolumny";
-"dashboard.empty.title" = "Wszystkie kafelki są ukryte";
-"dashboard.empty.message" = "Włącz kafelki w Ustawieniach → Dashboard.";
-"dashboard.showall" = "Pokaż wszystkie kafelki";
-"export.failed" = "Nie udało się zapisać pliku CSV.";
-"dashboard.hide" = "Ukryj kafelek";
-"dashboard.show" = "Pokaż kafelek";
