@@ -34,12 +34,31 @@ struct DashboardView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         header(snapshot)
-                        Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                            ForEach(rows.indices, id: \.self) { index in
-                                GridRow {
-                                    ForEach(rows[index]) { card in
-                                        cardView(card, snapshot: snapshot)
-                                            .gridCellColumns(settings.cardSize(for: card).columns)
+                        if rows.isEmpty {
+                            VStack(spacing: 12) {
+                                Image(systemName: "rectangle.3.group")
+                                    .font(.system(size: 38, weight: .light))
+                                    .foregroundStyle(.secondary)
+                                Text(L("dashboard.empty.title"))
+                                    .font(.headline)
+                                Text(L("dashboard.empty.message"))
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                                Button(L("dashboard.showall")) {
+                                    settings.showAllCards()
+                                }
+                                .buttonStyle(.borderedProminent)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 320)
+                        } else {
+                            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
+                                ForEach(rows.indices, id: \.self) { index in
+                                    GridRow {
+                                        ForEach(rows[index]) { card in
+                                            cardView(card, snapshot: snapshot)
+                                                .gridCellColumns(settings.cardSize(for: card).columns)
+                                        }
                                     }
                                 }
                             }

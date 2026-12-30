@@ -99,11 +99,17 @@ struct SettingsView: View {
                         .disabled(settings.orderedCards.last == card)
                     }
                 }
-                Button(L("settings.reset")) {
-                    settings.resetCards()
+                HStack {
+                    Button(L("settings.reset")) {
+                        settings.resetCards()
+                    }
+                    Spacer()
+                    Button(L("dashboard.showall")) {
+                        settings.showAllCards()
+                    }
                 }
             } header: {
-                Text("Dashboard")
+                Text(L("settings.dashboard"))
             }
 
             Section {
@@ -115,7 +121,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 600)
+        .frame(minWidth: 520, idealWidth: 540, minHeight: 560, idealHeight: 640)
     }
 
     private func thresholdSlider(title: String, value: Binding<Double>, range: ClosedRange<Double>, suffix: String) -> some View {
