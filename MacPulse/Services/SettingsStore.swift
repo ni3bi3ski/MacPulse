@@ -1,0 +1,86 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class SettingsStore {
+    var refreshInterval: Double {
+        didSet { defaults.set(refreshInterval, forKey: Keys.refreshInterval) }
+    }
+    var ramThreshold: Double {
+        didSet { defaults.set(ramThreshold, forKey: Keys.ramThreshold) }
+    }
+    var cpuThreshold: Double {
+        didSet { defaults.set(cpuThreshold, forKey: Keys.cpuThreshold) }
+    }
+    var temperatureThreshold: Double {
+        didSet { defaults.set(temperatureThreshold, forKey: Keys.temperatureThreshold) }
+    }
+    var notificationsEnabled: Bool {
+        didSet { defaults.set(notificationsEnabled, forKey: Keys.notificationsEnabled) }
+    }
+    var menuBarMetrics: Bool {
+        didSet { defaults.set(menuBarMetrics, forKey: Keys.menuBarMetrics) }
+    }
+    var cardOrder: [String] {
+        didSet { defaults.set(cardOrder, forKey: Keys.cardOrder) }
+    }
+    var hiddenCards: [String] {
+        didSet { defaults.set(hiddenCards, forKey: Keys.hiddenCards) }
+    }
+
+    private let defaults = UserDefaults.standard
+
+    enum Keys {
+        static let refreshInterval = "refreshInterval"
+        static let ramThreshold = "ramThreshold"
+        static let cpuThreshold = "cpuThreshold"
+        static let temperatureThreshold = "temperatureThreshold"
+        static let notificationsEnabled = "notificationsEnabled"
+        static let menuBarMetrics = "menuBarMetrics"
+        static let cardOrder = "cardOrder"
+        static let hiddenCards = "hiddenCards"
+    }
+
+    init() {
+        refreshInterval = defaults.object(forKey: Keys.refreshInterval) as? Double ?? 1
+        ramThreshold = defaults.object(forKey: Keys.ramThreshold) as? Double ?? 90
+        cpuThreshold = defaults.object(forKey: Keys.cpuThreshold) as? Double ?? 90
+        temperatureThreshold = defaults.object(forKey: Keys.temperatureThreshold) as? Double ?? 90
+        notificationsEnabled = defaults.object(forKey: Keys.notificationsEnabled) as? Bool ?? true
+        menuBarMetrics = defaults.object(forKey: Keys.menuBarMetrics) as? Bool ?? true
+        let storedOrder = defaults.stringArray(forKey: Keys.cardOrder) ?? []
+        let allIDs = DashboardCard.allCases.map(\.rawValue)
+        cardOrder = allIDs.filter { storedOrder.contains($0) }
+            + allIDs.filter { !storedOrder.contains($0) }
+        hiddenCards = defaults.stringArray(forKey: Keys.hiddenCards) ?? []
+    }
+
+    var orderedCards: [DashboardCard] {
+        cardOrder.compactMap { DashboardCard(rawValue: $0) }
+    }
+
+    func isVisible(_ card: DashboardCard) -> Bool {
+        !hiddenCards.contains(card.rawValue)
+    }
+
+    func setVisible(_ card: DashboardCard, _ visible: Bool) {
+        if visible {
+            hiddenCards.removeAll { $0 == card.rawValue }
+        } else if !hiddenCards.contains(card.rawValue) {
+            hiddenCards.append(card.rawValue)
+        }
+    }
+
+    func moveCard(_ card: DashboardCard, offset: Int) {
+        guard let index = cardOrder.firstIndex(of: card.rawValue) else { return }
+        let target = index + offset
+        guard cardOrder.indices.contains(target) else { return }
+        cardOrder.swapAt(index, target)
+    }
+
+    func resetCards() {
+        cardOrder = DashboardCard.allCases.map(\.rawValue)
+        hiddenCards = []
+    }
+}
