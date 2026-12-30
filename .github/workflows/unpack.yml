@@ -1,8 +1,10 @@
+# Unpack MacPulse project from bootstrap archive
 name: Unpack MacPulse
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: write
