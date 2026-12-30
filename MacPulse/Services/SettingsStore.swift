@@ -31,6 +31,9 @@ final class SettingsStore {
     var cardSizes: [String: String] {
         didSet { defaults.set(cardSizes, forKey: Keys.cardSizes) }
     }
+    var cardHeights: [String: Double] {
+        didSet { defaults.set(cardHeights, forKey: Keys.cardHeights) }
+    }
 
     private let defaults = UserDefaults.standard
 
@@ -44,6 +47,7 @@ final class SettingsStore {
         static let cardOrder = "cardOrder"
         static let hiddenCards = "hiddenCards"
         static let cardSizes = "cardSizes"
+        static let cardHeights = "cardHeights"
     }
 
     init() {
@@ -59,6 +63,7 @@ final class SettingsStore {
             + allIDs.filter { !storedOrder.contains($0) }
         hiddenCards = defaults.stringArray(forKey: Keys.hiddenCards) ?? []
         cardSizes = defaults.dictionary(forKey: Keys.cardSizes) as? [String: String] ?? [:]
+        cardHeights = defaults.dictionary(forKey: Keys.cardHeights) as? [String: Double] ?? [:]
     }
 
     var orderedCards: [DashboardCard] {
@@ -96,6 +101,16 @@ final class SettingsStore {
         cardSizes = updated
     }
 
+    func cardHeight(for card: DashboardCard) -> CGFloat {
+        CGFloat(cardHeights[card.rawValue] ?? 440)
+    }
+
+    func setHeight(_ height: CGFloat, for card: DashboardCard) {
+        var updated = cardHeights
+        updated[card.rawValue] = Double(height)
+        cardHeights = updated
+    }
+
     func showAllCards() {
         hiddenCards = []
     }
@@ -104,5 +119,6 @@ final class SettingsStore {
         cardOrder = DashboardCard.allCases.map(\.rawValue)
         hiddenCards = []
         cardSizes = [:]
+        cardHeights = [:]
     }
 }

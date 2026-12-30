@@ -5,6 +5,13 @@ struct DashboardView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
 
+    @State private var gridWidth: CGFloat = 0
+    private let tileSpacing: CGFloat = 16
+
+    private var columnWidth: CGFloat {
+        max(120, (max(gridWidth, 480) - tileSpacing * 2) / 3)
+    }
+
     private var rows: [[DashboardCard]] {
         var result: [[DashboardCard]] = []
         var current: [DashboardCard] = []
@@ -52,16 +59,7 @@ struct DashboardView: View {
                             }
                             .frame(maxWidth: .infinity, minHeight: 320)
                         } else {
-                            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
-                                ForEach(rows.indices, id: \.self) { index in
-                                    GridRow {
-                                        ForEach(rows[index]) { card in
-                                            cardView(card, snapshot: snapshot)
-                                                .gridCellColumns(settings.cardSize(for: card).columns)
-                                        }
-                                    }
-                                }
-                            }
+                            tileGrid(snapshot)
                         }
                     }
                     .padding(20)
@@ -74,6 +72,29 @@ struct DashboardView: View {
         }
         .preferredColorScheme(colorScheme)
         .toolbarBackground(.hidden, for: .windowToolbar)
+    }
+
+    private func tileGrid(_ snapshot: SystemSnapshot) -> some View {
+        VStack(alignment: .leading, spacing: tileSpacing) {
+            ForEach(rows.indices, id: \.self) { index in
+                HStack(alignment: .top, spacing: tileSpacing) {
+                    ForEach(rows[index]) { card in
+                        let span = settings.cardSize(for: card).columns
+                        ResizableTile(card: card, columnWidth: columnWidth, spacing: tileSpacing) {
+                            cardView(card, snapshot: snapshot)
+                        }
+                        .frame(width: columnWidth * CGFloat(span) + tileSpacing * CGFloat(span - 1))
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: GridWidthKey.self, value: proxy.size.width)
+            }
+        )
+        .onPreferenceChange(GridWidthKey.self) { gridWidth = $0 }
     }
 
     @ViewBuilder
@@ -217,5 +238,89 @@ struct Pill: View {
         .background(.ultraThinMaterial, in: Capsule())
         .overlay(Capsule().stroke(color.opacity(0.25), lineWidth: 1))
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct GridWidthKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+@MainActor
+struct ResizableTile<Content: View>: View {
+    let card: DashboardCard
+    let columnWidth: CGFloat
+    let spacing: CGFloat
+    @ViewBuilder var content: () -> Content
+
+    @Environment(SettingsStore.self) private var settings
+    @State private var startHeight: CGFloat?
+    @State private var startSpan = 1
+    @State private var liveHeight: CGFloat?
+    @State private var liveSpan: Int?
+
+    private let minHeight: CGFloat = 200
+    private let maxHeight: CGFloat = 900
+
+    var body: some View {
+        let height = liveHeight ?? settings.cardHeight(for: card)
+        content()
+            .environment(\.cardHeight, height)
+            .overlay(alignment: .bottomTrailing) { handle }
+            .overlay(alignment: .topTrailing) { badge(height: height) }
+    }
+
+    private var handle: some View {
+        Image(systemName: "arrow.up.left.and.arrow.down.right")
+            .font(.system(size: 11, weight: .bold))
+            .foregroundStyle(.secondary)
+            .padding(10)
+            .contentShape(Rectangle())
+            .gesture(resizeGesture)
+            .padding(4)
+    }
+
+    @ViewBuilder
+    private func badge(height: CGFloat) -> some View {
+        if liveHeight != nil || liveSpan != nil {
+            let span = liveSpan ?? settings.cardSize(for: card).columns
+            Text("\(span) × \(Int(height)) px")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.thinMaterial, in: Capsule())
+                .padding(12)
+        }
+    }
+
+    private var resizeGesture: some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .onChanged { value in
+                if startHeight == nil {
+                    startHeight = settings.cardHeight(for: card)
+                    startSpan = settings.cardSize(for: card).columns
+                }
+                let baseHeight = startHeight ?? 440
+                liveHeight = min(maxHeight, max(minHeight, baseHeight + value.translation.height))
+
+                let baseWidth = columnWidth * CGFloat(startSpan) + spacing * CGFloat(startSpan - 1)
+                let target = ((baseWidth + value.translation.width + spacing) / (columnWidth + spacing)).rounded()
+                liveSpan = min(3, max(1, Int(target)))
+            }
+            .onEnded { _ in
+                if let height = liveHeight {
+                    settings.setHeight(height, for: card)
+                }
+                if let span = liveSpan,
+                   let size = DashboardCardSize.allCases.first(where: { $0.columns == span }) {
+                    settings.setSize(size, for: card)
+                }
+                startHeight = nil
+                liveHeight = nil
+                liveSpan = nil
+            }
     }
 }
