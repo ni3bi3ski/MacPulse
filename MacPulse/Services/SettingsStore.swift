@@ -31,6 +31,9 @@ final class SettingsStore {
     var cardSizes: [String: String] {
         didSet { defaults.set(cardSizes, forKey: Keys.cardSizes) }
     }
+    var cardSpans: [String: Double] {
+        didSet { defaults.set(cardSpans, forKey: Keys.cardSpans) }
+    }
     var cardHeights: [String: Double] {
         didSet { defaults.set(cardHeights, forKey: Keys.cardHeights) }
     }
@@ -48,6 +51,7 @@ final class SettingsStore {
         static let hiddenCards = "hiddenCards"
         static let cardSizes = "cardSizes"
         static let cardHeights = "cardHeights"
+        static let cardSpans = "cardSpans"
     }
 
     init() {
@@ -64,6 +68,7 @@ final class SettingsStore {
         hiddenCards = defaults.stringArray(forKey: Keys.hiddenCards) ?? []
         cardSizes = defaults.dictionary(forKey: Keys.cardSizes) as? [String: String] ?? [:]
         cardHeights = defaults.dictionary(forKey: Keys.cardHeights) as? [String: Double] ?? [:]
+        cardSpans = defaults.dictionary(forKey: Keys.cardSpans) as? [String: Double] ?? [:]
     }
 
     var orderedCards: [DashboardCard] {
@@ -91,14 +96,32 @@ final class SettingsStore {
         cardOrder.swapAt(index, target)
     }
 
+    func cardSpan(for card: DashboardCard) -> Double {
+        if let value = cardSpans[card.rawValue] {
+            return min(3, max(0.3, value))
+        }
+        if let raw = cardSizes[card.rawValue], let size = DashboardCardSize(rawValue: raw) {
+            return Double(size.columns)
+        }
+        return 1
+    }
+
+    func setSpan(_ span: Double, for card: DashboardCard) {
+        var updated = cardSpans
+        updated[card.rawValue] = min(3, max(0.3, span))
+        cardSpans = updated
+    }
+
     func cardSize(for card: DashboardCard) -> DashboardCardSize {
-        DashboardCardSize(rawValue: cardSizes[card.rawValue] ?? "") ?? .small
+        let columns = min(3, max(1, Int(cardSpan(for: card).rounded())))
+        return DashboardCardSize.allCases.first { $0.columns == columns } ?? .small
     }
 
     func setSize(_ size: DashboardCardSize, for card: DashboardCard) {
-        var updated = cardSizes
-        updated[card.rawValue] = size.rawValue
-        cardSizes = updated
+        var updatedSizes = cardSizes
+        updatedSizes[card.rawValue] = size.rawValue
+        cardSizes = updatedSizes
+        setSpan(Double(size.columns), for: card)
     }
 
     func cardHeight(for card: DashboardCard) -> CGFloat {
@@ -119,6 +142,7 @@ final class SettingsStore {
         cardOrder = DashboardCard.allCases.map(\.rawValue)
         hiddenCards = []
         cardSizes = [:]
+        cardSpans = [:]
         cardHeights = [:]
     }
 }

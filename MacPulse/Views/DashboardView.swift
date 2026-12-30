@@ -12,20 +12,31 @@ struct DashboardView: View {
         max(120, (availableWidth - tileSpacing * 2) / 3)
     }
 
-    private var rows: [[DashboardCard]] {
+    private var visibleCards: [DashboardCard] {
+        settings.orderedCards.filter { settings.isVisible($0) }
+    }
+
+    private func tileWidth(for card: DashboardCard, columnWidth: CGFloat) -> CGFloat {
+        let span = CGFloat(settings.cardSpan(for: card))
+        return span * columnWidth + (span - 1) * tileSpacing
+    }
+
+    private func rows(columnWidth: CGFloat, availableWidth: CGFloat) -> [[DashboardCard]] {
         var result: [[DashboardCard]] = []
         var current: [DashboardCard] = []
-        var usedColumns = 0
+        var used: CGFloat = 0
 
-        for card in settings.orderedCards where settings.isVisible(card) {
-            let span = settings.cardSize(for: card).columns
-            if !current.isEmpty && usedColumns + span > 3 {
+        for card in visibleCards {
+            let width = tileWidth(for: card, columnWidth: columnWidth)
+            let needed = current.isEmpty ? width : used + tileSpacing + width
+            if !current.isEmpty && needed > availableWidth + 0.5 {
                 result.append(current)
-                current = []
-                usedColumns = 0
+                current = [card]
+                used = width
+            } else {
+                current.append(card)
+                used = needed
             }
-            current.append(card)
-            usedColumns += span
         }
 
         if !current.isEmpty {
@@ -42,7 +53,7 @@ struct DashboardView: View {
                     ScrollView {
                         VStack(spacing: 18) {
                             header(snapshot)
-                            if rows.isEmpty {
+                            if visibleCards.isEmpty {
                                 VStack(spacing: 12) {
                                     Image(systemName: "rectangle.3.group")
                                         .font(.system(size: 38, weight: .light))
@@ -78,15 +89,14 @@ struct DashboardView: View {
 
     private func tileGrid(_ snapshot: SystemSnapshot, availableWidth: CGFloat) -> some View {
         let tileColumnWidth = columnWidth(for: availableWidth)
+        let tileRows = rows(columnWidth: tileColumnWidth, availableWidth: availableWidth)
         return VStack(alignment: .leading, spacing: tileSpacing) {
-            ForEach(rows.indices, id: \.self) { index in
+            ForEach(tileRows.indices, id: \.self) { index in
                 HStack(alignment: .top, spacing: tileSpacing) {
-                    ForEach(rows[index]) { card in
-                        let span = settings.cardSize(for: card).columns
+                    ForEach(tileRows[index]) { card in
                         ResizableTile(card: card, columnWidth: tileColumnWidth, spacing: tileSpacing) {
                             cardView(card, snapshot: snapshot)
                         }
-                        .frame(width: tileColumnWidth * CGFloat(span) + tileSpacing * CGFloat(span - 1))
                     }
                 }
             }
@@ -268,19 +278,31 @@ struct ResizableTile<Content: View>: View {
 
     @Environment(SettingsStore.self) private var settings
     @State private var startHeight: CGFloat?
-    @State private var startSpan = 1
+    @State private var startWidth: CGFloat?
     @State private var liveHeight: CGFloat?
-    @State private var liveSpan: Int?
+    @State private var liveWidth: CGFloat?
 
     private let minHeight: CGFloat = 200
     private let maxHeight: CGFloat = 900
+    private let minWidth: CGFloat = 200
+
+    private var maxWidth: CGFloat {
+        columnWidth * 3 + spacing * 2
+    }
+
+    private var committedWidth: CGFloat {
+        let span = CGFloat(settings.cardSpan(for: card))
+        return span * columnWidth + (span - 1) * spacing
+    }
 
     var body: some View {
         let height = liveHeight ?? settings.cardHeight(for: card)
+        let width = liveWidth ?? committedWidth
         content()
             .environment(\.cardHeight, height)
+            .frame(width: width)
             .overlay(alignment: .bottomTrailing) { handle }
-            .overlay(alignment: .topTrailing) { badge(height: height) }
+            .overlay(alignment: .topTrailing) { badge(width: width, height: height) }
     }
 
     private var handle: some View {
@@ -294,10 +316,9 @@ struct ResizableTile<Content: View>: View {
     }
 
     @ViewBuilder
-    private func badge(height: CGFloat) -> some View {
-        if liveHeight != nil || liveSpan != nil {
-            let span = liveSpan ?? settings.cardSize(for: card).columns
-            Text("\(span) × \(Int(height)) px")
+    private func badge(width: CGFloat, height: CGFloat) -> some View {
+        if liveHeight != nil || liveWidth != nil {
+            Text("\(Int(width)) × \(Int(height)) px")
                 .font(.caption.weight(.semibold))
                 .monospacedDigit()
                 .padding(.horizontal, 10)
@@ -312,26 +333,28 @@ struct ResizableTile<Content: View>: View {
             .onChanged { value in
                 if startHeight == nil {
                     startHeight = settings.cardHeight(for: card)
-                    startSpan = settings.cardSize(for: card).columns
+                    startWidth = committedWidth
                 }
                 let baseHeight = startHeight ?? 440
+                let baseWidth = startWidth ?? committedWidth
                 liveHeight = min(maxHeight, max(minHeight, baseHeight + value.translation.height))
-
-                let baseWidth = columnWidth * CGFloat(startSpan) + spacing * CGFloat(startSpan - 1)
-                let target = ((baseWidth + value.translation.width + spacing) / (columnWidth + spacing)).rounded()
-                liveSpan = min(3, max(1, Int(target)))
+                liveWidth = min(maxWidth, max(minWidth, baseWidth + value.translation.width))
             }
             .onEnded { _ in
                 if let height = liveHeight {
                     settings.setHeight(height, for: card)
                 }
-                if let span = liveSpan,
-                   let size = DashboardCardSize.allCases.first(where: { $0.columns == span }) {
-                    settings.setSize(size, for: card)
+                if let width = liveWidth {
+                    var span = Double((width + spacing) / (columnWidth + spacing))
+                    if abs(span - span.rounded()) < 0.1 {
+                        span = span.rounded()
+                    }
+                    settings.setSpan(span, for: card)
                 }
                 startHeight = nil
+                startWidth = nil
                 liveHeight = nil
-                liveSpan = nil
+                liveWidth = nil
             }
     }
 }
