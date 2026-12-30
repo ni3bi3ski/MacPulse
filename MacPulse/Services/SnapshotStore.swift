@@ -1,0 +1,58 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+final class SnapshotStore {
+    private(set) var snapshot: SystemSnapshot?
+    private(set) var history: [HistoryPoint] = []
+    private(set) var isRunning = false
+    private(set) var lastError: String?
+
+    private let sampler = SystemSampler()
+    private var task: Task<Void, Never>?
+    private var tick = 0
+
+    init() { start() }
+
+    func start() {
+        guard task == nil else { return }
+        isRunning = true
+        NotificationService.shared.requestAuthorization()
+        task = Task { [weak self] in
+            guard let self else { return }
+            while !Task.isCancelled {
+                let slow = self.tick % 3 == 0
+                let current = await self.sampler.sample(includeSlow: slow)
+                if Task.isCancelled { break }
+                self.snapshot = current
+                self.lastError = nil
+                self.appendHistory(current)
+                NotificationService.shared.evaluate(current)
+                self.tick += 1
+                let interval = max(1, UserDefaults.standard.object(forKey: SettingsStore.Keys.refreshInterval) as? Double ?? 1)
+                try? await Task.sleep(for: .seconds(interval))
+            }
+            self.isRunning = false
+        }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+        isRunning = false
+    }
+
+    private func appendHistory(_ snapshot: SystemSnapshot) {
+        history.append(HistoryPoint(
+            date: snapshot.timestamp,
+            cpu: snapshot.cpu.totalUsage,
+            memory: snapshot.memory.usageFraction,
+            download: snapshot.network.downloadBytesPerSecond,
+            upload: snapshot.network.uploadBytesPerSecond,
+            cpuTemperature: snapshot.thermal.cpuTemperature,
+            gpuTemperature: snapshot.thermal.gpuTemperature
+        ))
+        if history.count > 60 { history.removeFirst(history.count - 60) }
+    }
+}
