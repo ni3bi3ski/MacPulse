@@ -115,3 +115,5 @@
 "dashboard.empty.message" = "Enable tiles in Settings → Dashboard.";
 "dashboard.showall" = "Show all tiles";
 "export.failed" = "Could not save the CSV file.";
+"dashboard.hide" = "Hide tile";
+"dashboard.show" = "Show tile";

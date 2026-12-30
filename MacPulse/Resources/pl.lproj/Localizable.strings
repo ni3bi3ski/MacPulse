@@ -115,3 +115,5 @@
 "dashboard.empty.message" = "Włącz kafelki w Ustawieniach → Dashboard.";
 "dashboard.showall" = "Pokaż wszystkie kafelki";
 "export.failed" = "Nie udało się zapisać pliku CSV.";
+"dashboard.hide" = "Ukryj kafelek";
+"dashboard.show" = "Pokaż kafelek";
