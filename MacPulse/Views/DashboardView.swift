@@ -5,11 +5,11 @@ struct DashboardView: View {
     @Environment(SettingsStore.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
 
-    @State private var gridWidth: CGFloat = 0
     private let tileSpacing: CGFloat = 16
+    private let contentPadding: CGFloat = 20
 
-    private var columnWidth: CGFloat {
-        max(120, (max(gridWidth, 480) - tileSpacing * 2) / 3)
+    private func columnWidth(for availableWidth: CGFloat) -> CGFloat {
+        max(120, (availableWidth - tileSpacing * 2) / 3)
     }
 
     private var rows: [[DashboardCard]] {
@@ -38,33 +38,35 @@ struct DashboardView: View {
         ZStack {
             background
             if let snapshot = store.snapshot {
-                ScrollView {
-                    VStack(spacing: 18) {
-                        header(snapshot)
-                        if rows.isEmpty {
-                            VStack(spacing: 12) {
-                                Image(systemName: "rectangle.3.group")
-                                    .font(.system(size: 38, weight: .light))
-                                    .foregroundStyle(.secondary)
-                                Text(L("dashboard.empty.title"))
-                                    .font(.headline)
-                                Text(L("dashboard.empty.message"))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.center)
-                                Button(L("dashboard.showall")) {
-                                    settings.showAllCards()
+                GeometryReader { geometry in
+                    ScrollView {
+                        VStack(spacing: 18) {
+                            header(snapshot)
+                            if rows.isEmpty {
+                                VStack(spacing: 12) {
+                                    Image(systemName: "rectangle.3.group")
+                                        .font(.system(size: 38, weight: .light))
+                                        .foregroundStyle(.secondary)
+                                    Text(L("dashboard.empty.title"))
+                                        .font(.headline)
+                                    Text(L("dashboard.empty.message"))
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center)
+                                    Button(L("dashboard.showall")) {
+                                        settings.showAllCards()
+                                    }
+                                    .buttonStyle(.borderedProminent)
                                 }
-                                .buttonStyle(.borderedProminent)
+                                .frame(maxWidth: .infinity, minHeight: 320)
+                            } else {
+                                tileGrid(snapshot, availableWidth: geometry.size.width - contentPadding * 2)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 320)
-                        } else {
-                            tileGrid(snapshot)
                         }
+                        .padding(contentPadding)
                     }
-                    .padding(20)
+                    .scrollIndicators(.hidden)
                 }
-                .scrollIndicators(.hidden)
             } else {
                 ProgressView(L("loading"))
                     .controlSize(.large)
@@ -74,27 +76,22 @@ struct DashboardView: View {
         .toolbarBackground(.hidden, for: .windowToolbar)
     }
 
-    private func tileGrid(_ snapshot: SystemSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: tileSpacing) {
+    private func tileGrid(_ snapshot: SystemSnapshot, availableWidth: CGFloat) -> some View {
+        let tileColumnWidth = columnWidth(for: availableWidth)
+        return VStack(alignment: .leading, spacing: tileSpacing) {
             ForEach(rows.indices, id: \.self) { index in
                 HStack(alignment: .top, spacing: tileSpacing) {
                     ForEach(rows[index]) { card in
                         let span = settings.cardSize(for: card).columns
-                        ResizableTile(card: card, columnWidth: columnWidth, spacing: tileSpacing) {
+                        ResizableTile(card: card, columnWidth: tileColumnWidth, spacing: tileSpacing) {
                             cardView(card, snapshot: snapshot)
                         }
-                        .frame(width: columnWidth * CGFloat(span) + tileSpacing * CGFloat(span - 1))
+                        .frame(width: tileColumnWidth * CGFloat(span) + tileSpacing * CGFloat(span - 1))
                     }
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: GridWidthKey.self, value: proxy.size.width)
-            }
-        )
-        .onPreferenceChange(GridWidthKey.self) { gridWidth = $0 }
     }
 
     @ViewBuilder
@@ -146,6 +143,55 @@ struct DashboardView: View {
         .ignoresSafeArea()
     }
 
+    private func headerControls(compact: Bool) -> some View {
+        HStack(spacing: 10) {
+            if let cpu = store.snapshot?.cpu.totalUsage {
+                Pill(label: "CPU", value: Format.percent(cpu), color: Thresholds.level(for: cpu).color)
+            }
+            if let memory = store.snapshot?.memory.usageFraction {
+                Pill(label: "RAM", value: Format.percent(memory), color: Thresholds.level(for: memory).color)
+            }
+            Menu {
+                ForEach(settings.orderedCards) { card in
+                    Menu(card.title) {
+                        ForEach(DashboardCardSize.allCases) { size in
+                            Button {
+                                settings.setSize(size, for: card)
+                            } label: {
+                                Label(size.label, systemImage: settings.cardSize(for: card) == size ? "checkmark" : size.icon)
+                            }
+                        }
+                        Divider()
+                        Button(settings.isVisible(card) ? L("dashboard.hide") : L("dashboard.show")) {
+                            settings.setVisible(card, !settings.isVisible(card))
+                        }
+                    }
+                }
+                Divider()
+                Button(L("dashboard.showall")) {
+                    settings.showAllCards()
+                }
+            } label: {
+                ControlLabel(title: L("settings.dashboard"), icon: "rectangle.3.group", compact: compact)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+
+            Button {
+                if let snapshot = store.snapshot { CSVExporter.export(snapshot) }
+            } label: {
+                ControlLabel(title: L("export.csv"), icon: "square.and.arrow.up", compact: compact)
+            }
+            .buttonStyle(.bordered)
+            .help(L("export.csv"))
+
+            SettingsLink {
+                ControlLabel(title: L("settings"), icon: "gearshape", compact: compact)
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
     private func header(_ snapshot: SystemSnapshot) -> some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
@@ -170,51 +216,9 @@ struct DashboardView: View {
 
             Spacer()
 
-            HStack(spacing: 10) {
-                if let cpu = store.snapshot?.cpu.totalUsage {
-                    Pill(label: "CPU", value: Format.percent(cpu), color: Thresholds.level(for: cpu).color)
-                }
-                if let memory = store.snapshot?.memory.usageFraction {
-                    Pill(label: "RAM", value: Format.percent(memory), color: Thresholds.level(for: memory).color)
-                }
-                Menu {
-                    ForEach(settings.orderedCards) { card in
-                        Menu(card.title) {
-                            ForEach(DashboardCardSize.allCases) { size in
-                                Button {
-                                    settings.setSize(size, for: card)
-                                } label: {
-                                    Label(size.label, systemImage: settings.cardSize(for: card) == size ? "checkmark" : size.icon)
-                                }
-                            }
-                            Divider()
-                            Button(settings.isVisible(card) ? L("dashboard.hide") : L("dashboard.show")) {
-                                settings.setVisible(card, !settings.isVisible(card))
-                            }
-                        }
-                    }
-                    Divider()
-                    Button(L("dashboard.showall")) {
-                        settings.showAllCards()
-                    }
-                } label: {
-                    Label(L("settings.dashboard"), systemImage: "rectangle.3.group")
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-
-                Button {
-                    if let snapshot = store.snapshot { CSVExporter.export(snapshot) }
-                } label: {
-                    Label(L("export.csv"), systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.bordered)
-                .help(L("export.csv"))
-
-                SettingsLink {
-                    Label(L("settings"), systemImage: "gearshape")
-                }
-                .buttonStyle(.bordered)
+            ViewThatFits(in: .horizontal) {
+                headerControls(compact: false)
+                headerControls(compact: true)
             }
         }
         .padding(.horizontal, 4)
@@ -241,10 +245,17 @@ struct Pill: View {
     }
 }
 
-private struct GridWidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = nextValue()
+private struct ControlLabel: View {
+    let title: String
+    let icon: String
+    let compact: Bool
+
+    var body: some View {
+        if compact {
+            Image(systemName: icon).help(title)
+        } else {
+            Label(title, systemImage: icon)
+        }
     }
 }
 
