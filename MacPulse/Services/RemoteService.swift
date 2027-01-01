@@ -109,14 +109,15 @@ final class RemoteBroadcaster: @unchecked Sendable {
     private var lastPayload: Data?
 
     func start(pin: String, name: String) {
-        queue.async {
+        queue.async { [weak self] in
+            guard let self else { return }
             self.teardown()
             self.pin = pin
             do {
                 let listener = try NWListener(using: .tcp)
                 listener.service = NWListener.Service(name: name, type: RemoteBroadcaster.serviceType)
-                listener.newConnectionHandler = { [weak self] connection in
-                    self?.accept(connection)
+                listener.newConnectionHandler = { connection in
+                    self.accept(connection)
                 }
                 listener.start(queue: self.queue)
                 self.listener = listener
@@ -127,7 +128,8 @@ final class RemoteBroadcaster: @unchecked Sendable {
     }
 
     func stop() {
-        queue.async {
+        queue.async { [weak self] in
+            guard let self else { return }
             self.teardown()
             self.lastPayload = nil
         }
@@ -137,7 +139,8 @@ final class RemoteBroadcaster: @unchecked Sendable {
         guard var payload = try? JSONEncoder().encode(snapshot) else { return }
         payload.append(0x0A)
         let data = payload
-        queue.async {
+        queue.async { [weak self] in
+            guard let self else { return }
             self.lastPayload = data
             for connection in self.clients.values {
                 self.send(data, to: connection)
