@@ -10,7 +10,7 @@ final class CPUCollector {
         guard size > 0 else { return "Apple Silicon" }
         var chars = [CChar](repeating: 0, count: size)
         sysctlbyname("machdep.cpu.brand_string", &chars, &size, nil, 0)
-        return String(cString: chars)
+        return String(decoding: chars.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
     }()
 
     func sample() -> CPUStats {

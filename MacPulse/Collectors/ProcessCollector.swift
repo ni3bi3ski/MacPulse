@@ -31,7 +31,9 @@ final class ProcessCollector {
             let nameLength = nameBuffer.withUnsafeMutableBytes { buffer in
                 proc_name(pid, buffer.baseAddress, UInt32(buffer.count))
             }
-            let name = nameLength > 0 ? String(cString: nameBuffer) : "PID \(pid)"
+            let name = nameLength > 0
+                ? String(decoding: nameBuffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                : "PID \(pid)"
 
             let cpuSeconds = Double(taskInfo.pti_total_user + taskInfo.pti_total_system) / 1_000_000_000
             currentCPU[pid] = cpuSeconds
