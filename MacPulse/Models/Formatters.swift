@@ -1,22 +1,22 @@
 import Foundation
 
 enum Format {
-    static let byteFormatter: ByteCountFormatter = {
+    private static func makeByteFormatter() -> ByteCountFormatter {
         let formatter = ByteCountFormatter()
         formatter.countStyle = .memory
         formatter.allowedUnits = [.useKB, .useMB, .useGB, .useTB]
         formatter.includesUnit = true
         formatter.isAdaptive = true
         return formatter
-    }()
+    }
 
     static func bytes(_ value: UInt64?) -> String {
         guard let value else { return L("unavailable") }
-        return byteFormatter.string(fromByteCount: Int64(clamping: value))
+        return makeByteFormatter().string(fromByteCount: Int64(clamping: value))
     }
 
     static func rate(_ value: Double) -> String {
-        byteFormatter.string(fromByteCount: Int64(max(0, value))) + "/s"
+        makeByteFormatter().string(fromByteCount: Int64(max(0, value))) + "/s"
     }
 
     static func percent(_ value: Double, decimals: Int = 0) -> String {
