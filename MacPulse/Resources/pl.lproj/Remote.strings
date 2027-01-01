@@ -1,0 +1,5 @@
+"remote.title" = "Podgląd na iPhonie";
+"remote.enable" = "Udostępnij dane w sieci lokalnej";
+"remote.pin" = "PIN parowania";
+"remote.newpin" = "Wygeneruj nowy PIN";
+"remote.footer" = "Dane są wysyłane wyłącznie w sieci lokalnej do urządzeń, które znają PIN. Opcja jest domyślnie wyłączona.";

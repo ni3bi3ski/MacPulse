@@ -29,6 +29,7 @@ final class SnapshotStore {
                 self.lastError = nil
                 self.appendHistory(current)
                 NotificationService.shared.evaluate(current)
+                RemoteService.shared.publish(current, history: self.history)
                 self.tick += 1
                 let interval = max(1, UserDefaults.standard.object(forKey: SettingsStore.Keys.refreshInterval) as? Double ?? 1)
                 try? await Task.sleep(for: .seconds(interval))

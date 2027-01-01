@@ -55,6 +55,84 @@ struct SettingsView: View {
             }
 
             Section {
+                ForEach(settings.orderedCards) { card in
+                    HStack(spacing: 8) {
+                        Label(card.title, systemImage: card.icon)
+                        Spacer()
+                        Menu {
+                            ForEach(DashboardCardSize.allCases) { size in
+                                Button {
+                                    settings.setSize(size, for: card)
+                                } label: {
+                                    Label(size.label, systemImage: settings.cardSize(for: card) == size ? "checkmark" : size.icon)
+                                }
+                            }
+                        } label: {
+                            Image(systemName: "arrow.left.and.right")
+                        }
+                        .menuStyle(.borderlessButton)
+                        .fixedSize()
+                        .help("Szerokość kafelka")
+
+                        Toggle("", isOn: Binding(
+                            get: { settings.isVisible(card) },
+                            set: { settings.setVisible(card, $0) }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+
+                        Button {
+                            settings.moveCard(card, offset: -1)
+                        } label: {
+                            Image(systemName: "chevron.up")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(settings.orderedCards.first == card)
+
+                        Button {
+                            settings.moveCard(card, offset: 1)
+                        } label: {
+                            Image(systemName: "chevron.down")
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(settings.orderedCards.last == card)
+                    }
+                }
+                HStack {
+                    Button(L("settings.reset")) {
+                        settings.resetCards()
+                    }
+                    Spacer()
+                    Button(L("dashboard.showall")) {
+                        settings.showAllCards()
+                    }
+                }
+            } header: {
+                Text(L("settings.dashboard"))
+            }
+
+            Section {
+                Toggle(R("remote.enable"), isOn: Binding(get: { settings.remoteEnabled }, set: { settings.remoteEnabled = $0 }))
+                if settings.remoteEnabled {
+                    LabeledContent(R("remote.pin")) {
+                        Text(settings.remotePIN)
+                            .font(.system(.title3, design: .monospaced))
+                            .textSelection(.enabled)
+                    }
+                    Button(R("remote.newpin")) {
+                        settings.regeneratePIN()
+                    }
+                }
+            } header: {
+                Text(R("remote.title"))
+            } footer: {
+                Text(R("remote.footer"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
                 Text(L("settings.privacy"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -63,7 +141,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 500, height: 520)
+        .frame(minWidth: 520, idealWidth: 540, minHeight: 560, idealHeight: 640)
     }
 
     private func thresholdSlider(title: String, value: Binding<Double>, range: ClosedRange<Double>, suffix: String) -> some View {

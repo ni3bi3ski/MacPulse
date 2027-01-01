@@ -1,0 +1,5 @@
+"remote.title" = "iPhone companion";
+"remote.enable" = "Share metrics on the local network";
+"remote.pin" = "Pairing PIN";
+"remote.newpin" = "Generate new PIN";
+"remote.footer" = "Metrics are sent only over the local network to devices that know the PIN. This option is off by default.";
