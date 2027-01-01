@@ -13,11 +13,15 @@ final class SnapshotStore {
     private let sampler = SystemSampler()
     private var task: Task<Void, Never>?
     private var tick = 0
+    private var saveTick = 0
 
     private static let chartLimit = 60
-    private static let archiveLimit = 3600
+    private static let archiveLimit = 25_200
 
-    init() { start() }
+    init() {
+        archive = HistoryStore.load()
+        start()
+    }
 
     func start() {
         guard task == nil else { return }
@@ -46,10 +50,12 @@ final class SnapshotStore {
         task?.cancel()
         task = nil
         isRunning = false
+        persistArchive()
     }
 
     func clearArchive() {
         archive.removeAll()
+        HistoryStore.clear()
     }
 
     private func appendHistory(_ snapshot: SystemSnapshot) {
@@ -67,5 +73,22 @@ final class SnapshotStore {
 
         archive.append(point)
         if archive.count > Self.archiveLimit { archive.removeFirst(archive.count - Self.archiveLimit) }
+
+        saveTick += 1
+        if saveTick >= 30 {
+            saveTick = 0
+            persistArchive()
+        }
+    }
+
+    private func persistArchive() {
+        let points = archive
+        Task.detached(priority: .utility) {
+            HistoryStore.save(points)
+        }
+    }
+
+    func archive(since date: Date) -> [HistoryPoint] {
+        archive.filter { $0.date >= date }
     }
 }

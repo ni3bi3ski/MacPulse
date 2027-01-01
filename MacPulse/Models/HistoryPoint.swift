@@ -1,6 +1,6 @@
 import Foundation
 
-struct HistoryPoint: Sendable, Identifiable {
+struct HistoryPoint: Sendable, Identifiable, Codable {
     var id: Date { date }
     var date: Date
     var cpu: Double
