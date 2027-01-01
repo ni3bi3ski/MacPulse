@@ -74,6 +74,15 @@ struct MenuBarView: View {
             }
             .buttonStyle(.borderless)
             .font(.caption)
+
+            Button {
+                HistoryExporter.presentExport(points: store.archive)
+            } label: {
+                Label("Eksport CSV", systemImage: "square.and.arrow.down")
+            }
+            .buttonStyle(.borderless)
+            .font(.caption)
+            .disabled(store.archive.isEmpty)
         }
         .padding(14)
         .frame(width: 300)

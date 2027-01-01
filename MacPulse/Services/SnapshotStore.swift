@@ -6,12 +6,16 @@ import Observation
 final class SnapshotStore {
     private(set) var snapshot: SystemSnapshot?
     private(set) var history: [HistoryPoint] = []
+    private(set) var archive: [HistoryPoint] = []
     private(set) var isRunning = false
     private(set) var lastError: String?
 
     private let sampler = SystemSampler()
     private var task: Task<Void, Never>?
     private var tick = 0
+
+    private static let chartLimit = 60
+    private static let archiveLimit = 3600
 
     init() { start() }
 
@@ -44,8 +48,12 @@ final class SnapshotStore {
         isRunning = false
     }
 
+    func clearArchive() {
+        archive.removeAll()
+    }
+
     private func appendHistory(_ snapshot: SystemSnapshot) {
-        history.append(HistoryPoint(
+        let point = HistoryPoint(
             date: snapshot.timestamp,
             cpu: snapshot.cpu.totalUsage,
             memory: snapshot.memory.usageFraction,
@@ -53,7 +61,11 @@ final class SnapshotStore {
             upload: snapshot.network.uploadBytesPerSecond,
             cpuTemperature: snapshot.thermal.cpuTemperature,
             gpuTemperature: snapshot.thermal.gpuTemperature
-        ))
-        if history.count > 60 { history.removeFirst(history.count - 60) }
+        )
+        history.append(point)
+        if history.count > Self.chartLimit { history.removeFirst(history.count - Self.chartLimit) }
+
+        archive.append(point)
+        if archive.count > Self.archiveLimit { archive.removeFirst(archive.count - Self.archiveLimit) }
     }
 }
