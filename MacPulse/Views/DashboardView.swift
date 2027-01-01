@@ -69,6 +69,7 @@ struct DashboardView: View {
         case .bluetooth: BluetoothCard(stats: snapshot.bluetooth)
         case .thermal: ThermalCard(stats: snapshot.thermal, history: store.history)
         case .system: SystemCard(stats: snapshot.system, history: store.history)
+        case .alerts: AlertsCard(entries: store.alerts)
         case .processes: ProcessesCard(processes: snapshot.processes)
         }
     }
