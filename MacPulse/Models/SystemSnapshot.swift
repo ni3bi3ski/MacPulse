@@ -8,6 +8,7 @@ struct SystemSnapshot: Sendable {
     var disk: DiskStats = .empty
     var network: NetworkStats = .empty
     var battery: BatteryStats = .empty
+    var bluetooth: BluetoothStats = .empty
     var thermal: ThermalStats = .empty
     var system: SystemStats = .empty
     var processes: [ProcessStats] = []

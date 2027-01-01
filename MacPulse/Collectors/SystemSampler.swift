@@ -6,6 +6,7 @@ actor SystemSampler {
     private let networkCollector = NetworkCollector()
     private let diskCollector = DiskCollector()
     private let batteryCollector = BatteryCollector()
+    private let bluetoothCollector = BluetoothCollector()
     private let thermalCollector = ThermalCollector()
     private let gpuCollector = GPUCollector()
     private let processCollector = ProcessCollector()
@@ -14,6 +15,7 @@ actor SystemSampler {
     private var lastGPU = GPUStats.empty
     private var lastDisk = DiskStats.empty
     private var lastBattery = BatteryStats.empty
+    private var lastBluetooth = BluetoothStats.empty
     private var lastThermal = ThermalStats.empty
     private var lastProcessCount = 0
 
@@ -34,12 +36,14 @@ actor SystemSampler {
             lastGPU = gpuCollector.sample()
             lastDisk = diskCollector.sample()
             lastBattery = batteryCollector.sample()
+            lastBluetooth = bluetoothCollector.sample()
             lastThermal = thermalCollector.sample()
         }
 
         snapshot.gpu = lastGPU
         snapshot.disk = lastDisk
         snapshot.battery = lastBattery
+        snapshot.bluetooth = lastBluetooth
         snapshot.thermal = lastThermal
 
         snapshot.gpu.temperature = lastThermal.gpuTemperature
