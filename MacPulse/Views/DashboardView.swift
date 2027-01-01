@@ -21,6 +21,7 @@ struct DashboardView: View {
                             NetworkCard(stats: snapshot.network, history: store.history)
                             DiskCard(stats: snapshot.disk)
                             BatteryCard(stats: snapshot.battery)
+                            BluetoothCard(stats: snapshot.bluetooth)
                             ThermalCard(stats: snapshot.thermal, history: store.history)
                             SystemCard(stats: snapshot.system, history: store.history)
                             ProcessesCard(processes: snapshot.processes)
