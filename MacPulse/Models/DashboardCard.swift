@@ -1,7 +1,7 @@
 import Foundation
 
 enum DashboardCard: String, CaseIterable, Identifiable, Sendable {
-    case cpu, memory, gpu, network, disk, battery, thermal, system, processes
+    case cpu, memory, gpu, network, disk, battery, bluetooth, thermal, system, processes
 
     var id: String { rawValue }
 
@@ -13,6 +13,7 @@ enum DashboardCard: String, CaseIterable, Identifiable, Sendable {
         case .network: return L("network.title")
         case .disk: return L("disk.title")
         case .battery: return L("battery.title")
+        case .bluetooth: return "Bluetooth"
         case .thermal: return L("thermal.title")
         case .system: return L("system.title")
         case .processes: return L("processes.title")
@@ -27,6 +28,7 @@ enum DashboardCard: String, CaseIterable, Identifiable, Sendable {
         case .network: return "network"
         case .disk: return "internaldrive"
         case .battery: return "battery.75percent"
+        case .bluetooth: return "dot.radiowaves.left.and.right"
         case .thermal: return "thermometer.medium"
         case .system: return "desktopcomputer"
         case .processes: return "list.bullet.rectangle"

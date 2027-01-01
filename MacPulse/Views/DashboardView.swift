@@ -15,16 +15,9 @@ struct DashboardView: View {
                     VStack(spacing: 18) {
                         header(snapshot)
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                            CPUCard(stats: snapshot.cpu, history: store.history)
-                            MemoryCard(stats: snapshot.memory, history: store.history)
-                            GPUCard(stats: snapshot.gpu)
-                            NetworkCard(stats: snapshot.network, history: store.history)
-                            DiskCard(stats: snapshot.disk)
-                            BatteryCard(stats: snapshot.battery)
-                            BluetoothCard(stats: snapshot.bluetooth)
-                            ThermalCard(stats: snapshot.thermal, history: store.history)
-                            SystemCard(stats: snapshot.system, history: store.history)
-                            ProcessesCard(processes: snapshot.processes)
+                            ForEach(settings.orderedCards.filter { settings.isVisible($0) }) { card in
+                                self.card(for: card, snapshot: snapshot)
+                            }
                         }
                     }
                     .padding(20)
@@ -62,6 +55,22 @@ struct DashboardView: View {
                 .offset(x: -160, y: 180)
         }
         .ignoresSafeArea()
+    }
+
+    @ViewBuilder
+    private func card(for card: DashboardCard, snapshot: SystemSnapshot) -> some View {
+        switch card {
+        case .cpu: CPUCard(stats: snapshot.cpu, history: store.history)
+        case .memory: MemoryCard(stats: snapshot.memory, history: store.history)
+        case .gpu: GPUCard(stats: snapshot.gpu)
+        case .network: NetworkCard(stats: snapshot.network, history: store.history)
+        case .disk: DiskCard(stats: snapshot.disk)
+        case .battery: BatteryCard(stats: snapshot.battery)
+        case .bluetooth: BluetoothCard(stats: snapshot.bluetooth)
+        case .thermal: ThermalCard(stats: snapshot.thermal, history: store.history)
+        case .system: SystemCard(stats: snapshot.system, history: store.history)
+        case .processes: ProcessesCard(processes: snapshot.processes)
+        }
     }
 
     private func header(_ snapshot: SystemSnapshot) -> some View {
