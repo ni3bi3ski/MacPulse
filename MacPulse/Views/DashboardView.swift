@@ -1,9 +1,12 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct DashboardView: View {
     @Environment(SnapshotStore.self) private var store
     @Environment(SettingsStore.self) private var settings
     @Environment(\.colorScheme) private var colorScheme
+
+    @State private var draggedCard: DashboardCard?
 
     private let columns = [GridItem(.adaptive(minimum: 310, maximum: 520), spacing: 16)]
 
@@ -17,6 +20,11 @@ struct DashboardView: View {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
                             ForEach(settings.orderedCards.filter { settings.isVisible($0) }) { card in
                                 self.card(for: card, snapshot: snapshot)
+                                    .onDrag {
+                                        draggedCard = card
+                                        return NSItemProvider(object: card.rawValue as NSString)
+                                    }
+                                    .onDrop(of: [.text], delegate: CardDropDelegate(target: card, settings: settings, dragged: $draggedCard))
                             }
                         }
                     }
@@ -121,6 +129,29 @@ struct DashboardView: View {
         }
         .padding(.horizontal, 4)
         .accessibilityElement(children: .contain)
+    }
+}
+
+struct CardDropDelegate: DropDelegate {
+    let target: DashboardCard
+    let settings: SettingsStore
+    @Binding var dragged: DashboardCard?
+
+    func dropEntered(info: DropInfo) {
+        guard let dragged, dragged != target else { return }
+        let targetCard = target
+        Task { @MainActor in
+            settings.moveCard(dragged, before: targetCard)
+        }
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        dragged = nil
+        return true
     }
 }
 

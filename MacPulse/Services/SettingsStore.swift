@@ -120,6 +120,16 @@ final class SettingsStore {
         cardOrder.swapAt(index, target)
     }
 
+    func moveCard(_ card: DashboardCard, before target: DashboardCard) {
+        guard card != target else { return }
+        var order = cardOrder
+        guard let from = order.firstIndex(of: card.rawValue) else { return }
+        order.remove(at: from)
+        guard let to = order.firstIndex(of: target.rawValue) else { return }
+        order.insert(card.rawValue, at: to)
+        cardOrder = order
+    }
+
     func cardSpan(for card: DashboardCard) -> Double {
         if let value = cardSpans[card.rawValue] {
             return min(3, max(0.3, value))
